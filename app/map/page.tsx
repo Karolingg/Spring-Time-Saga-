@@ -339,7 +339,7 @@ export default function MapPage() {
 
   const riskColor = building ? RISK_COLORS[building.riskLevel] : '#22c55e'
   const riskTextColor = building ? RISK_TEXT_COLORS[building.riskLevel] : 'var(--status-text-green)'
-  const panelOffset = building && !isMobile ? 416 : 0
+  const panelOffset = building && !isMobile ? 400 : 0 // detail panel width
 
   const focusCenter: [number, number] | null = useMemo(() => {
     if (building) {

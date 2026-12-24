@@ -21,7 +21,7 @@ import type { StatCardProps } from '@/components/ui/StatCard'
 import type { SimulationRun } from '@/src/schema/simulation.types'
 import { PageLoading } from '@/components/ui/PageLoading'
 import { relativeTime } from '@/src/utils/format'
-import { trendColor, trendTint, type BetterWhen } from '@/src/utils/trend'
+import { trendColor, type BetterWhen } from '@/src/utils/trend'
 import { ACCENT } from '@/src/config/theme'
 
 interface AggregateStats {
@@ -472,13 +472,12 @@ function buildStatCards(stats: AggregateStats | null, isLoading: boolean): StatC
     {
       icon: (
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke={ACCENT} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-          <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" />
-          <path d="M23 21v-2a4 4 0 0 0-3-3.87" /><path d="M16 3.13a4 4 0 0 1 0 7.75" />
+          <circle cx="12" cy="12" r="10" /><polyline points="12 6 12 12 16 14" />
         </svg>
       ),
-      label: 'TOTAL AGENTS',
-      value: stats?.totalAgentsSimulated.toLocaleString() ?? '0',
-      sub: isLoading ? 'Loading agent totals' : 'across your simulations',
+      label: 'AVG EVAC TIME',
+      value: stats && stats.totalRuns > 0 ? `${stats.avgEvacuationTime.toFixed(1)}s` : '—',
+      sub: isLoading ? 'Loading evacuation time' : stats && stats.totalRuns > 0 ? 'per completed run' : 'No data yet',
       color: ACCENT,
       loading: isLoading,
     },
@@ -640,14 +639,6 @@ function MetricChip({ label, value }: { label: string; value: string }) {
   )
 }
 
-/** Green/amber/red read on the evacuation rate, matching the thresholds
- * already used for the timeline's evacuation-rate pill. */
-function rateTone(rate: number): string {
-  if (rate >= 80) return 'var(--status-text-green)'
-  if (rate >= 50) return 'var(--status-text-amber)'
-  return 'var(--status-text-red)'
-}
-
 function DashboardLoadingState({ text }: { text: string }) {
   return (
     <div style={{
@@ -699,17 +690,17 @@ function DrillComparison({ runs, isMobile, isLoading }: { runs: SimulationRun[];
             <path d="M3 6h6" /><path d="M3 12h6" /><path d="M3 18h6" />
             <path d="M15 6h6" /><path d="M15 12h6" /><path d="M15 18h6" />
           </svg>
-          <span style={{ fontSize: 'var(--text-lg)', fontWeight: '600', color: 'var(--text-primary)' }}>Drill Comparison</span>
+          <span style={{ fontSize: 'var(--text-md)', fontWeight: '600', color: 'var(--text-primary)' }}>Drill Comparison</span>
         </div>
         {!isLoading && hasPair && (
           <a href="/analysis/compare" className="hover-darken" style={{
-            fontSize: 'var(--text-sm)', fontWeight: '600', color: 'var(--status-text-teal)', textDecoration: 'none',
+            fontSize: 'var(--text-xs)', fontWeight: '600', color: 'var(--status-text-teal)', textDecoration: 'none',
           }}>
             Compare any runs →
           </a>
         )}
       </div>
-      <p style={{ margin: '0 0 16px', fontSize: 'var(--text-base)', color: 'var(--text-secondary)' }}>
+      <p style={{ margin: '0 0 16px', fontSize: 'var(--text-sm)', color: 'var(--text-secondary)' }}>
         See how the latest drill stacks up against the one before it
       </p>
 
@@ -742,49 +733,37 @@ function DrillComparison({ runs, isMobile, isLoading }: { runs: SimulationRun[];
 
 function ComparisonPreview({ a, b, compareUrl, isMobile }: { a: SimulationRun; b: SimulationRun; compareUrl: string; isMobile: boolean }) {
   const { evacDelta, timeDelta } = compareDelta(a, b)
-  const dtA = DISASTER_ICON[a.disasterType] ?? DISASTER_ICON.fire
-  const dtB = DISASTER_ICON[b.disasterType] ?? DISASTER_ICON.fire
+  const divider = isMobile
+    ? { borderTop: '1px solid var(--border)' }
+    : { borderLeft: '1px solid var(--border)' }
 
   return (
     <div style={{
-      display: isMobile ? 'flex' : 'grid',
-      flexDirection: isMobile ? 'column' : undefined,
-      gridTemplateColumns: isMobile ? undefined : '1fr auto 1fr auto',
-      gap: isMobile ? '12px' : '16px',
-      alignItems: 'stretch',
+      display: 'grid',
+      gridTemplateColumns: isMobile ? '1fr' : '1fr 1fr minmax(200px, 0.8fr)',
+      background: 'var(--bg-subtle)',
+      border: '1px solid var(--border)',
+      borderRadius: 'var(--radius-md)',
     }}>
-      <RunCard label="Baseline (A)" badgeColor="#64748b" run={a} dt={dtA} />
-
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-        <div style={{
-          width: '34px', height: '34px', borderRadius: '50%', flexShrink: 0,
-          display: 'flex', alignItems: 'center', justifyContent: 'center',
-          background: 'var(--bg-inset)', border: '1px solid var(--border)', color: 'var(--text-muted)',
-          transform: isMobile ? 'rotate(90deg)' : 'none',
-        }}>
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-            <line x1="5" y1="12" x2="19" y2="12" />
-            <polyline points="12 5 19 12 12 19" />
-          </svg>
-        </div>
+      <RunColumn label="Baseline" run={a} />
+      <div style={divider}>
+        <RunColumn label="Latest" run={b} />
       </div>
 
-      <RunCard label="Latest (B)" badgeColor={ACCENT} run={b} dt={dtB} emphasize />
-
       <div style={{
-        display: 'flex', flexDirection: 'column', gap: 'var(--space-4)',
-        justifyContent: 'space-between', minWidth: isMobile ? 'auto' : '190px',
-        padding: 'var(--space-4)', background: 'var(--bg-subtle)',
-        border: '1px solid var(--border)', borderRadius: 'var(--radius-md)',
+        ...divider,
+        padding: 'var(--space-4)',
+        display: 'flex', flexDirection: 'column', gap: 'var(--space-3)', justifyContent: 'space-between',
       }}>
-        <div style={{ display: 'flex', gap: 'var(--space-5)' }}>
-          <DeltaPill
+        <div>
+          <div style={columnLabelStyle}>Change</div>
+          <DeltaRow
             label="Evac. rate"
             delta={evacDelta}
             format={(v) => `${v > 0 ? '+' : ''}${v}%`}
             betterWhenHigher
           />
-          <DeltaPill
+          <DeltaRow
             label="Evac. time"
             delta={timeDelta}
             format={(v) => `${v > 0 ? '+' : ''}${v.toFixed(1)}s`}
@@ -793,9 +772,8 @@ function ComparisonPreview({ a, b, compareUrl, isMobile }: { a: SimulationRun; b
         </div>
         <a href={compareUrl} className="hover-darken" style={{
           display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '6px',
-          padding: '10px 16px', background: 'var(--teal-button)', color: '#ffffff',
-          borderRadius: 'var(--radius-sm)', textDecoration: 'none', fontSize: 'var(--text-md)', fontWeight: '600',
-          width: '100%',
+          padding: '9px 14px', background: 'var(--teal-button)', color: '#ffffff',
+          borderRadius: 'var(--radius-sm)', textDecoration: 'none', fontSize: 'var(--text-base)', fontWeight: '600',
         }}>
           Open comparison
           <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
@@ -807,51 +785,29 @@ function ComparisonPreview({ a, b, compareUrl, isMobile }: { a: SimulationRun; b
   )
 }
 
-function RunCard({ label, badgeColor, run, dt, emphasize }: {
-  label: string
-  badgeColor: string
-  run: SimulationRun
-  dt: { color: string; bg: string; label: string }
-  /** Latest (B) gets a teal-tinted surface so it reads as the current run at a glance. */
-  emphasize?: boolean
-}) {
+const columnLabelStyle = {
+  fontSize: 'var(--text-xs)', fontWeight: '600', color: 'var(--text-muted)',
+  textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: 'var(--space-3)',
+} as const
+
+function RunColumn({ label, run }: { label: string; run: SimulationRun }) {
   const agents = run.config?.agentCount ?? 0
   const evacuated = run.results?.evacuatedCount ?? 0
   const rate = evacRate(run)
   const time = run.results?.evacuationTime
+  const disaster = (DISASTER_ICON[run.disasterType] ?? DISASTER_ICON.fire).label
 
   return (
-    <div style={{
-      padding: 'var(--space-4)',
-      background: emphasize ? 'var(--teal-light)' : 'var(--bg-subtle)',
-      border: '1px solid var(--border)', borderLeft: `3px solid ${badgeColor}`,
-      borderRadius: 'var(--radius-md)',
-      display: 'flex', flexDirection: 'column', gap: 'var(--space-3)',
-    }}>
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '6px' }}>
-        <span style={{
-          padding: '2px 8px', borderRadius: '5px', fontSize: 'var(--text-xs)', fontWeight: '700', letterSpacing: '0.06em',
-          background: `${badgeColor}1A`, color: badgeColor,
-        }}>
-          {label}
-        </span>
-        <span style={{
-          padding: '2px 8px', borderRadius: '5px', fontSize: 'var(--text-sm)', fontWeight: '600',
-          background: dt.bg, color: dt.color,
-        }}>
-          {dt.label}
-        </span>
+    <div style={{ padding: 'var(--space-4)', display: 'flex', flexDirection: 'column', gap: 'var(--space-3)' }}>
+      <div style={{ ...columnLabelStyle, marginBottom: 0 }}>
+        {label} · <span style={{ textTransform: 'none', letterSpacing: 0, fontWeight: '500' }}>{disaster}</span>
       </div>
-
-      {/* Evacuation rate is the headline outcome of a run, so it gets its own
-          hero line instead of sitting flush with the secondary metrics. */}
-      <div style={{ display: 'flex', alignItems: 'baseline', gap: '8px' }}>
-        <span style={{ fontSize: 'var(--text-2xl)', fontWeight: '700', color: rateTone(rate), lineHeight: 1 }}>
+      <div style={{ display: 'flex', alignItems: 'baseline', gap: '6px' }}>
+        <span style={{ fontSize: 'var(--text-2xl)', fontWeight: '700', color: 'var(--text-primary)', lineHeight: 1 }}>
           {rate}%
         </span>
         <span style={{ fontSize: 'var(--text-sm)', color: 'var(--text-secondary)' }}>evacuated</span>
       </div>
-
       <div style={{ display: 'flex', gap: '16px', flexWrap: 'wrap' }}>
         <MetricChip label="Agents" value={`${evacuated}/${agents}`} />
         <MetricChip label="Time" value={time != null ? `${time.toFixed(1)}s` : '—'} />
@@ -863,27 +819,22 @@ function RunCard({ label, badgeColor, run, dt, emphasize }: {
   )
 }
 
-function DeltaPill({ label, delta, format, betterWhenHigher }: {
+function DeltaRow({ label, delta, format, betterWhenHigher }: {
   label: string
   delta: number
   format: (value: number) => string
   betterWhenHigher: boolean
 }) {
   const better: BetterWhen = betterWhenHigher ? 'higher' : 'lower'
-  const color = trendColor(delta, better)
-  const bg = trendTint(delta, better)
-
   return (
-    <div>
-      <div style={{ fontSize: 'var(--text-xs)', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: '4px' }}>
-        {label}
-      </div>
-      <div style={{
-        display: 'inline-block', padding: delta === 0 ? '4px 0' : '4px 10px', borderRadius: 'var(--radius-xs)',
-        background: bg, color, fontSize: 'var(--text-md)', fontWeight: '600',
-      }}>
-        {delta === 0 ? 'Unchanged' : format(delta)}
-      </div>
+    <div style={{
+      display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: '12px',
+      padding: '6px 0', fontSize: 'var(--text-base)',
+    }}>
+      <span style={{ color: 'var(--text-secondary)' }}>{label}</span>
+      <span style={{ fontWeight: '600', color: delta === 0 ? 'var(--text-muted)' : trendColor(delta, better) }}>
+        {delta === 0 ? 'No change' : format(delta)}
+      </span>
     </div>
   )
 }
@@ -894,14 +845,21 @@ const QUICK_ACTIONS = [
     label: 'Fire Simulation',
     sub: 'High urgency scenario',
     color: '#ff6b35',
+    tint: 'rgba(255,107,53,0.1)',
+    icon: (
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.07-2.14-.22-4.05 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.15.43-2.29 1-3a2.5 2.5 0 0 0 2.5 2.5z" />
+      </svg>
+    ),
   },
   {
     href: '/map',
     label: 'Earthquake Drill',
     sub: 'Dynamic obstacles scenario',
-    color: 'var(--status-text-amber)',
+    color: '#f59e0b',
+    tint: 'rgba(245,158,11,0.1)',
     icon: (
-      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#f59e0b" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
         <path d="M3 8h18" />
         <path d="M3 16h18" />
         <path d="M9 5l-2 6 4 2-2 6" />
@@ -913,9 +871,10 @@ const QUICK_ACTIONS = [
     href: '/analysis',
     label: 'Heatmap Analysis',
     sub: 'View density & bottlenecks',
-    color: 'var(--status-text-teal)',
+    color: ACCENT,
+    tint: 'rgba(45,184,176,0.1)',
     icon: (
-      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke={ACCENT} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
         <rect x="3" y="3" width="18" height="18" rx="2" />
         <path d="M9 3v18M15 3v18M3 9h18M3 15h18" />
         <circle cx="15" cy="9" r="2.2" />
@@ -930,13 +889,27 @@ function QuickActions({ isMobile }: { isMobile: boolean }) {
       <h2 style={{ margin: '0 0 14px', fontSize: 'var(--text-md)', fontWeight: '600', color: 'var(--text-primary)' }}>Quick Actions</h2>
       <div style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr' : 'repeat(3, 1fr)', gap: '12px' }}>
         {QUICK_ACTIONS.map(item => (
-          <a key={item.label} href={item.href} className="hover-darken" style={{
-            display: 'flex', flexDirection: 'column', gap: '2px',
-            padding: '12px 14px', background: 'var(--teal-button)',
-            borderRadius: '8px', textDecoration: 'none',
+          <a key={item.label} href={item.href} className="hover-raise" style={{
+            display: 'flex', alignItems: 'center', gap: '12px',
+            padding: '12px 14px', background: 'var(--bg-subtle)',
+            border: '1px solid var(--border)', borderRadius: 'var(--radius-md)',
+            textDecoration: 'none',
           }}>
-            <div style={{ fontSize: '13px', fontWeight: '600', color: '#fff' }}>{item.label}</div>
-            <div style={{ fontSize: '12px', color: 'rgba(255,255,255,0.85)' }}>{item.sub}</div>          </a>
+            <span style={{
+              width: '36px', height: '36px', borderRadius: '10px', flexShrink: 0,
+              display: 'flex', alignItems: 'center', justifyContent: 'center',
+              background: item.tint, color: item.color,
+            }}>
+              {item.icon}
+            </span>
+            <span style={{ flex: 1, minWidth: 0 }}>
+              <span style={{ display: 'block', fontSize: 'var(--text-base)', fontWeight: '600', color: 'var(--text-primary)' }}>{item.label}</span>
+              <span style={{ display: 'block', fontSize: 'var(--text-sm)', color: 'var(--text-secondary)' }}>{item.sub}</span>
+            </span>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--text-muted)" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0 }}>
+              <polyline points="9 18 15 12 9 6" />
+            </svg>
+          </a>
         ))}
       </div>
     </>
