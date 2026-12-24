@@ -14,7 +14,6 @@ import { BUILDING_FLOOR_OCCUPANCY, getBuildingTotalCapacity } from '@/src/config
 import { ASSEMBLY_POINTS, getNearestAssembly } from '@/src/config/assembly-points'
 import { getBuildingScore, type BuildingGrade, type BuildingScore, type FloorScore } from '@/src/services/building-analytics.service'
 import { PageLoading } from '@/components/ui/PageLoading'
-import { RISK_COLORS, RISK_TEXT_COLORS } from '@/src/config/congestion'
 import { ACCENT } from '@/src/config/theme'
 
 const CAMPUS_CENTER: [number, number] = [123.8988, 10.3228] // [lng, lat]
@@ -259,6 +258,18 @@ function gradeInk(grade: BuildingGrade): string {
   }
 }
 
+/** Shared look for the detail panel's section cards and their headings. */
+const PANEL_CARD: React.CSSProperties = {
+  background: 'var(--glass-card-bg)',
+  border: '1px solid var(--border)',
+  borderRadius: '12px',
+  boxShadow: '0 1px 2px rgba(15,23,42,0.04)',
+}
+const PANEL_LABEL: React.CSSProperties = {
+  fontSize: '11px', fontWeight: 700, color: 'var(--text-muted)',
+  letterSpacing: '0.06em', textTransform: 'uppercase',
+}
+
 export default function MapPage() {
   const { isAuthenticated, isLoading } = useRequireAuth()
   const router = useRouter()
@@ -337,8 +348,6 @@ export default function MapPage() {
     return getNearestAssembly([lat, lng])
   }, [building])
 
-  const riskColor = building ? RISK_COLORS[building.riskLevel] : '#22c55e'
-  const riskTextColor = building ? RISK_TEXT_COLORS[building.riskLevel] : 'var(--status-text-green)'
   const panelOffset = building && !isMobile ? 400 : 0 // detail panel width
 
   const focusCenter: [number, number] | null = useMemo(() => {
@@ -567,13 +576,10 @@ export default function MapPage() {
           }}>
           {building && (
             <>
-            {/* Accent bar at top */}
-            <div style={{ height: '3px`, background: `linear-gradient(90deg, ${riskColor}, ${ACCENT})`, borderRadius: `0 14px 0 0' }} />
-
             {/* Header */}
-            <div style={{ padding: '20px 22px 0' }}>
+            <div style={{ padding: '20px 22px 16px' }}>
               {/* Close */}
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '4px' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
                 <div style={{ flex: 1 }}>
                   <h2 style={{ margin: '0 0 2px', fontSize: '20px', fontWeight: '700', color: 'var(--text-primary)', lineHeight: 1.3 }}>
                     {building.name}
@@ -595,30 +601,6 @@ export default function MapPage() {
                 </button>
               </div>
 
-              {/* Badges */}
-              <div style={{ display: 'flex', gap: '8px', margin: '14px 0 16px', flexWrap: 'wrap' }}>
-                <span style={{
-                  display: 'inline-flex', alignItems: 'center', gap: '5px',
-                  padding: '4px 12px', borderRadius: '20px',
-                  background: 'rgba(45,184,176,0.1)', color: 'var(--status-text-teal)',
-                  fontSize: '11px', fontWeight: '600',
-                  border: '1px solid rgba(45,184,176,0.2)',
-                }}>
-                  <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><rect x="2" y="7" width="20" height="14" rx="2" ry="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg>
-                  {building.type}
-                </span>
-                <span style={{
-                  display: 'inline-flex', alignItems: 'center', gap: '5px',
-                  padding: '4px 12px', borderRadius: '20px',
-                  background: `${riskColor}15`,
-                  color: riskTextColor,
-                  fontSize: '11px', fontWeight: '600',
-                  border: `1px solid ${riskColor}40`,
-                }}>
-                  <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/></svg>
-                  {building.riskLevel} RISK
-                </span>
-              </div>
             </div>
 
             {/* Building Image Placeholder */}
@@ -690,17 +672,8 @@ export default function MapPage() {
 
             {/* Description */}
             <div style={{ padding: '0 22px 16px' }}>
-              <div style={{
-                padding: '14px 16px',
-                background: 'var(--glass-card-bg)',
-                borderRadius: '12px',
-                border: '1px solid rgba(148,163,184,0.18)',
-                boxShadow: '0 10px 22px rgba(15,23,42,0.06)',
-              }}>
-                <div style={{
-                  fontSize: '10px', color: 'var(--text-secondary)', fontWeight: 700,
-                  letterSpacing: '0.6px', textTransform: 'uppercase', marginBottom: '6px',
-                }}>
+              <div style={{ ...PANEL_CARD, padding: '14px 16px' }}>
+                <div style={{ ...PANEL_LABEL, marginBottom: '6px' }}>
                   Overview
                 </div>
                 <p style={{ margin: 0, fontSize: '13px', color: 'var(--text-secondary)', lineHeight: 1.7 }}>
@@ -716,18 +689,9 @@ export default function MapPage() {
               const floorOccupancy = BUILDING_FLOOR_OCCUPANCY[building.id]
               if (!floorOccupancy || floorOccupancy.length === 0) return null
               return (
-                <div style={{
-                  margin: '0 22px 16px', padding: '16px 18px',
-                  background: 'var(--glass-card-bg)',
-                  border: '1px solid rgba(148,163,184,0.2)',
-                  borderRadius: '12px',
-                  boxShadow: '0 12px 26px rgba(15,23,42,0.06)',
-                }}>
-                  <div style={{
-                    fontSize: '11px', fontWeight: '700', color: 'var(--status-text-teal)',
-                    letterSpacing: '0.7px', marginBottom: '12px',
-                  }}>
-                    FLOOR OCCUPANCY
+                <div style={{ ...PANEL_CARD, margin: '0 22px 16px', padding: '14px 16px' }}>
+                  <div style={{ ...PANEL_LABEL, marginBottom: '10px' }}>
+                    Floor occupancy
                   </div>
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
                     {floorOccupancy.map((capacity, idx) => {
@@ -737,8 +701,7 @@ export default function MapPage() {
                         <div key={floorNum} style={{
                           display: 'flex', alignItems: 'center', justifyContent: 'space-between',
                           padding: '8px 12px', borderRadius: '8px',
-                          background: 'var(--glass-chip-bg)',
-                          border: '1px solid rgba(148,163,184,0.14)',
+                          background: 'var(--bg-subtle)',
                         }}>
                           <span style={{ fontSize: '12px', color: 'var(--text-secondary)', fontWeight: 600 }}>
                             {floorLabel}
@@ -753,13 +716,13 @@ export default function MapPage() {
                   </div>
                   <div style={{
                     marginTop: '10px', paddingTop: '10px',
-                    borderTop: '1px solid rgba(148,163,184,0.18)',
+                    borderTop: '1px solid var(--border)',
                     display: 'flex', alignItems: 'center', justifyContent: 'space-between',
                   }}>
-                    <span style={{ fontSize: '11px', color: 'var(--text-secondary)', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.5px' }}>
+                    <span style={{ fontSize: '12px', color: 'var(--text-secondary)', fontWeight: 600 }}>
                       Total
                     </span>
-                    <span style={{ fontSize: '18px', fontWeight: 800, color: 'var(--status-text-teal)' }}>
+                    <span style={{ fontSize: '16px', fontWeight: 700, color: 'var(--text-primary)' }}>
                       {getBuildingTotalCapacity(building.id)}
                     </span>
                   </div>
@@ -771,19 +734,13 @@ export default function MapPage() {
                 saved simulation runs. Shows an empty state when the building
                 has no drills yet, rather than fabricating numbers. */}
             <div style={{ padding: '0 22px 16px' }}>
-              <div style={{
-                padding: '16px',
-                background: 'var(--glass-card-bg)',
-                border: '1px solid rgba(45,184,176,0.18)',
-                borderRadius: '12px',
-                boxShadow: '0 12px 26px rgba(15,23,42,0.06)',
-              }}>
+              <div style={{ ...PANEL_CARD, padding: '14px 16px' }}>
                 <div style={{
                   display: 'flex', alignItems: 'center', justifyContent: 'space-between',
                   marginBottom: '12px',
                 }}>
-                  <span style={{ fontSize: '11px', color: 'var(--status-text-teal)', fontWeight: '700', letterSpacing: '0.7px' }}>
-                    EVACUATION READINESS
+                  <span style={PANEL_LABEL}>
+                    Evacuation readiness
                   </span>
                   <button
                     onClick={() => setScoringModalOpen(true)}
@@ -824,7 +781,6 @@ export default function MapPage() {
                         color: gradeInk(activeScore.grade),
                         display: 'flex', alignItems: 'center', justifyContent: 'center',
                         fontSize: '26px', fontWeight: 800, letterSpacing: '-0.02em',
-                        boxShadow: `0 6px 16px ${gradeAccent(activeScore.grade)}55`,
                       }}>
                         {activeScore.grade}
                       </div>
@@ -850,20 +806,20 @@ export default function MapPage() {
                     <div style={{ display: 'flex', gap: '6px', marginBottom: '12px' }}>
                       {([
                         { key: 'severe',   label: 'Severe',   color: 'var(--status-text-red)', count: activeScore.coverage.severe },
-                        { key: 'moderate', label: 'Moderate', color: '#f97316', count: activeScore.coverage.moderate },
-                        { key: 'minor',    label: 'Minor',    color: '#3b82f6', count: activeScore.coverage.minor + activeScore.coverage.unclassified },
+                        { key: 'moderate', label: 'Moderate', color: 'var(--status-text-amber)', count: activeScore.coverage.moderate },
+                        { key: 'minor',    label: 'Minor',    color: 'var(--status-text-teal)', count: activeScore.coverage.minor + activeScore.coverage.unclassified },
                       ] as const).map((bucket) => (
                         <div key={bucket.key} style={{
                           flex: 1,
                           padding: '6px 8px',
                           borderRadius: '8px',
-                          background: bucket.count > 0 ? `${bucket.color}14` : 'rgba(148,163,184,0.12)',
-                          border: `1px solid ${bucket.count > 0 ? `${bucket.color}40` : 'rgba(148,163,184,0.2)'}`,
+                          background: 'var(--bg-subtle)',
+                          border: '1px solid var(--border)',
                           textAlign: 'center',
                         }}>
                           <div style={{
                             fontSize: '9px', fontWeight: 700, letterSpacing: '0.5px', textTransform: 'uppercase',
-                            color: bucket.count > 0 ? bucket.color : '#94a3b8',
+                            color: bucket.count > 0 ? bucket.color : 'var(--text-muted)',
                           }}>
                             {bucket.label}
                           </div>
@@ -916,13 +872,10 @@ export default function MapPage() {
                       <div style={{
                         marginTop: '14px',
                         paddingTop: '12px',
-                        borderTop: '1px solid rgba(148,163,184,0.2)',
+                        borderTop: '1px solid var(--border)',
                       }}>
-                        <div style={{
-                          fontSize: '10px', color: 'var(--text-muted)', fontWeight: 700,
-                          letterSpacing: '0.6px', textTransform: 'uppercase', marginBottom: '10px',
-                        }}>
-                          Floor Breakdown
+                        <div style={{ ...PANEL_LABEL, marginBottom: '10px' }}>
+                          Floor breakdown
                         </div>
                         <div style={{ display: 'flex', flexDirection: 'column', gap: '7px' }}>
                           {activeScore.floorBreakdown.map((floor: FloorScore) => (
@@ -939,7 +892,7 @@ export default function MapPage() {
                               <div style={{
                                 flex: 1,
                                 height: '6px',
-                                background: 'rgba(148,163,184,0.22)',
+                                background: 'var(--bg-inset)',
                                 borderRadius: '3px',
                                 overflow: 'hidden',
                               }}>
@@ -967,7 +920,6 @@ export default function MapPage() {
                                 color: gradeInk(floor.grade),
                                 display: 'flex', alignItems: 'center', justifyContent: 'center',
                                 fontSize: '10px', fontWeight: 800, flexShrink: 0,
-                                boxShadow: `0 2px 6px ${gradeAccent(floor.grade)}55`,
                               }}>
                                 {floor.grade}
                               </div>
@@ -994,25 +946,19 @@ export default function MapPage() {
             {/* Nearest evacuation assembly point */}
             {nearestAssembly && (
               <div style={{ padding: '0 22px 16px' }}>
-                <div style={{
-                  padding: '14px 16px',
-                  background: 'var(--glass-card-bg)',
-                  border: '1px solid rgba(34,197,94,0.22)',
-                  borderRadius: '12px',
-                  boxShadow: '0 12px 26px rgba(15,23,42,0.06)',
-                }}>
-                  <div style={{ fontSize: '11px', color: '#16a34a', fontWeight: '700', letterSpacing: '0.7px', marginBottom: '10px' }}>
-                    NEAREST ASSEMBLY POINT
+                <div style={{ ...PANEL_CARD, padding: '14px 16px' }}>
+                  <div style={{ ...PANEL_LABEL, marginBottom: '10px' }}>
+                    Nearest assembly point
                   </div>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
                     <div style={{
-                      width: '38px', height: '38px', borderRadius: '10px',
-                      background: '#22c55e',
+                      width: '36px', height: '36px', borderRadius: '10px',
+                      background: 'rgba(34,197,94,0.12)',
+                      color: 'var(--status-text-green)',
                       display: 'flex', alignItems: 'center', justifyContent: 'center',
-                      boxShadow: '0 4px 10px rgba(34,197,94,0.35)',
                       flexShrink: 0,
                     }}>
-                      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
                         <circle cx="9" cy="8" r="3.2" />
                         <circle cx="17" cy="9" r="2.4" />
                         <path d="M3 20c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5" />
@@ -1032,34 +978,21 @@ export default function MapPage() {
               </div>
             )}
 
-            {/* Divider */}
-            <div style={{ height: '1px', background: 'rgba(148,163,184,0.18)', margin: '0 22px 16px' }} />
-
             {/* Stats grid */}
             <div style={{ padding: '0 22px' }}>
-              <div style={{
-                fontSize: '10px', color: 'var(--text-secondary)', fontWeight: 700,
-                letterSpacing: '0.6px', textTransform: 'uppercase', marginBottom: '8px',
-              }}>
-                Building Snapshot
-              </div>
               {building.status === 'available' ? (
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr', gap: '10px', marginBottom: '12px' }}>
+                <div style={{ marginBottom: '16px' }}>
                   {/* Floors */}
                   <div style={{
+                    ...PANEL_CARD,
                     padding: '14px 16px',
-                    background: 'var(--glass-card-bg)',
-                    borderRadius: '12px',
-                    border: '1px solid rgba(148,163,184,0.18)',
                     display: 'grid', gridTemplateColumns: '36px 1fr auto', alignItems: 'center', gap: '12px',
-                    boxShadow: '0 10px 22px rgba(15,23,42,0.06)',
                   }}>
                     <div style={{
                       width: '36px', height: '36px', borderRadius: '10px',
-                      background: 'rgba(45,184,176,0.14)',
-                      border: '1px solid rgba(45,184,176,0.28)',
+                      background: 'var(--teal-light)',
                       display: 'flex', alignItems: 'center', justifyContent: 'center',
-                      color: '#0f766e',
+                      color: 'var(--status-text-teal)',
                     }}>
                       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
                         <rect x="3" y="4" width="18" height="6" rx="2" />
@@ -1067,14 +1000,14 @@ export default function MapPage() {
                       </svg>
                     </div>
                     <div style={{ minWidth: 0 }}>
-                      <div style={{ fontSize: '11px', color: 'var(--text-secondary)', fontWeight: 700, letterSpacing: '0.5px', textTransform: 'uppercase' }}>
+                      <div style={PANEL_LABEL}>
                         Floors
                       </div>
                       <div style={{ fontSize: '12px', color: 'var(--text-muted)', marginTop: '2px' }}>
                         Total building levels
                       </div>
                     </div>
-                    <div style={{ fontSize: '22px', fontWeight: 800, color: 'var(--text-primary)' }}>
+                    <div style={{ fontSize: '20px', fontWeight: 700, color: 'var(--text-primary)' }}>
                       {BUILDING_FLOOR_COUNT[building.id]}
                     </div>
                   </div>
@@ -1083,7 +1016,8 @@ export default function MapPage() {
               ) : (
                 <div style={{
                   padding: '24px',
-                  background: 'rgba(148,163,184,0.1)',
+                  background: 'var(--bg-subtle)',
+                  border: '1px dashed var(--border-strong)',
                   borderRadius: '12px',
                   textAlign: 'center',
                   color: 'var(--text-secondary)',
@@ -1102,28 +1036,15 @@ export default function MapPage() {
               <button
                 disabled={building.status !== 'available'}
                 onClick={() => router.push(`/simulate/${encodeURIComponent(building.id)}/disaster`)}
+                className="hover-darken"
                 style={{
-                  width: '100%', padding: '14px 20px',
-                  background: building.status === 'available' ? `linear-gradient(135deg, ${ACCENT} 0%, #1a9e97 100%)` : 'rgba(148,163,184,0.3)',
-                  border: 'none', borderRadius: '12px',
-                  color: building.status === 'available' ? '#fff' : '#94a3b8', 
-                  fontSize: '14px', fontWeight: '700',
+                  width: '100%', padding: '12px 20px',
+                  background: building.status === 'available' ? 'var(--teal-button)' : 'var(--bg-inset)',
+                  border: 'none', borderRadius: '10px',
+                  color: building.status === 'available' ? '#fff' : 'var(--text-muted)',
+                  fontSize: '14px', fontWeight: '600',
                   cursor: building.status === 'available' ? 'pointer' : 'not-allowed',
-                  display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '10px',
-                  boxShadow: building.status === 'available' ? '0 4px 16px rgba(45,184,176,0.3)' : 'none',
-                  transition: 'transform 0.15s, box-shadow 0.15s',
-                }}
-                onMouseEnter={e => { 
-                  if (building.status === 'available') {
-                    e.currentTarget.style.transform = 'translateY(-1px)'; 
-                    e.currentTarget.style.boxShadow = '0 6px 24px rgba(45,184,176,0.4)'
-                  }
-                }}
-                onMouseLeave={e => { 
-                  if (building.status === 'available') {
-                    e.currentTarget.style.transform = 'translateY(0)'; 
-                    e.currentTarget.style.boxShadow = '0 4px 16px rgba(45,184,176,0.3)'
-                  }
+                  display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px',
                 }}
               >
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
