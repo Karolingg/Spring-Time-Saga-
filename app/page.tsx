@@ -30,6 +30,7 @@ interface AggregateStats {
   totalAgentsSimulated: number
   avgBottlenecksPerRun: number
   avgEvacuationTime: number
+  timedRunCount: number
 }
 
 interface BuildingCoverage {
@@ -476,8 +477,8 @@ function buildStatCards(stats: AggregateStats | null, isLoading: boolean): StatC
         </svg>
       ),
       label: 'AVG EVAC TIME',
-      value: stats && stats.totalRuns > 0 ? `${stats.avgEvacuationTime.toFixed(1)}s` : '—',
-      sub: isLoading ? 'Loading evacuation time' : stats && stats.totalRuns > 0 ? 'per completed run' : 'No data yet',
+      value: stats && stats.timedRunCount > 0 ? `${stats.avgEvacuationTime.toFixed(1)}s` : '—',
+      sub: isLoading ? 'Loading evacuation time' : stats && stats.timedRunCount > 0 ? 'per completed run' : 'No data yet',
       color: ACCENT,
       loading: isLoading,
     },
