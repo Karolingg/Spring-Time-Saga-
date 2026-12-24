@@ -147,7 +147,11 @@ export default function MapView({ regions, markers, assemblyMarkers, onRegionCli
 
   const geojson = useMemo(() => regionsToGeoJSON(regions ?? [], hoverOnly ? hoveredId : undefined), [regions, hoverOnly, hoveredId])
   const canRenderMarkers = mapLoaded && markersReady && Boolean(markers?.length)
-  const uiTransform = uiOffsetRight > 0 ? `translateX(-${uiOffsetRight}px)` : 'translateX(0px)'
+  // `uiOffsetRight` is measured in the parent's (app-ui-scale zoomed) pixels, but
+  // this shell undoes that zoom, so convert it back or the controls overshoot.
+  const uiTransform = uiOffsetRight > 0
+    ? `translateX(calc(-${uiOffsetRight}px * var(--app-ui-scale, 1)))`
+    : 'translateX(0px)'
 
   // Delay marker rendering until map is fully ready
   useEffect(() => {

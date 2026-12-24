@@ -538,6 +538,8 @@ export async function getAggregateSimulationStats(): Promise<{
   totalAgentsSimulated: number
   avgBottlenecksPerRun: number
   avgEvacuationTime: number
+  /** Results rows that recorded an evacuation time; 0 means no time data yet. */
+  timedRunCount: number
 }> {
   const userId = await getAuthenticatedUserId()
   return getCachedAggregate(`aggregate-simulation-stats:user:${userId}`, async () => {
@@ -549,7 +551,7 @@ export async function getAggregateSimulationStats(): Promise<{
 
   if (runsError) throw new Error(runsError.message)
   if (!runs || runs.length === 0) {
-    return { totalRuns: 0, avgEvacuationRate: 0, totalAgentsSimulated: 0, avgBottlenecksPerRun: 0, avgEvacuationTime: 0 }
+    return { totalRuns: 0, avgEvacuationRate: 0, totalAgentsSimulated: 0, avgBottlenecksPerRun: 0, avgEvacuationTime: 0, timedRunCount: 0 }
   }
 
   const runIds = runs.map(r => r.id as string)
@@ -582,8 +584,13 @@ export async function getAggregateSimulationStats(): Promise<{
   const totalBottlenecks = zones.reduce((sum, z) => sum + z.bottleneck_count, 0)
   const avgBottlenecksPerRun = runs.length > 0 ? totalBottlenecks / runs.length : 0
 
-  const totalEvacTime = results.reduce((sum, r) => sum + r.evacuation_time, 0)
-  const avgEvacuationTime = results.length > 0 ? totalEvacTime / results.length : 0
+  // Average only rows that actually recorded a time so missing values don't drag it toward 0.
+  const evacTimes = results
+    .map(r => r.evacuation_time)
+    .filter((t): t is number => typeof t === 'number' && Number.isFinite(t))
+  const avgEvacuationTime = evacTimes.length > 0
+    ? evacTimes.reduce((s, t) => s + t, 0) / evacTimes.length
+    : 0
 
   return {
     totalRuns: runs.length,
@@ -591,6 +598,7 @@ export async function getAggregateSimulationStats(): Promise<{
     totalAgentsSimulated,
     avgBottlenecksPerRun,
     avgEvacuationTime,
+    timedRunCount: evacTimes.length,
   }
   })
 }
