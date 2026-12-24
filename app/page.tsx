@@ -23,6 +23,7 @@ import { PageLoading } from '@/components/ui/PageLoading'
 import { relativeTime } from '@/src/utils/format'
 import { trendColor, type BetterWhen } from '@/src/utils/trend'
 import { ACCENT } from '@/src/config/theme'
+import { isDisasterOpen } from '@/src/config/disasters'
 
 interface AggregateStats {
   totalRuns: number
@@ -840,11 +841,21 @@ function DeltaRow({ label, delta, format, betterWhenHigher }: {
   )
 }
 
-const QUICK_ACTIONS = [
+const QUICK_ACTIONS: {
+  href: string
+  label: string
+  sub: string
+  color: string
+  tint: string
+  icon: React.ReactNode
+  /** Disaster this action launches; closed scenarios render as "Opening soon". */
+  disaster?: string
+}[] = [
   {
     href: '/map',
     label: 'Fire Simulation',
     sub: 'High urgency scenario',
+    disaster: 'fire',
     color: '#ff6b35',
     tint: 'rgba(255,107,53,0.1)',
     icon: (
@@ -857,6 +868,7 @@ const QUICK_ACTIONS = [
     href: '/map',
     label: 'Earthquake Drill',
     sub: 'Dynamic obstacles scenario',
+    disaster: 'earthquake',
     color: '#f59e0b',
     tint: 'rgba(245,158,11,0.1)',
     icon: (
@@ -889,7 +901,26 @@ function QuickActions({ isMobile }: { isMobile: boolean }) {
     <>
       <h2 style={{ margin: '0 0 14px', fontSize: 'var(--text-md)', fontWeight: '600', color: 'var(--text-primary)' }}>Quick Actions</h2>
       <div style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr' : 'repeat(3, 1fr)', gap: '12px' }}>
-        {QUICK_ACTIONS.map(item => (
+        {QUICK_ACTIONS.map(item => item.disaster && !isDisasterOpen(item.disaster) ? (
+          <div key={item.label} aria-disabled="true" style={{
+            display: 'flex', alignItems: 'center', gap: '12px',
+            padding: '12px 14px', background: 'var(--bg-subtle)',
+            border: '1px dashed var(--border-strong)', borderRadius: 'var(--radius-md)',
+            cursor: 'not-allowed',
+          }}>
+            <span style={{
+              width: '36px', height: '36px', borderRadius: '10px', flexShrink: 0,
+              display: 'flex', alignItems: 'center', justifyContent: 'center',
+              background: 'var(--bg-inset)', color: 'var(--text-muted)',
+            }}>
+              {item.icon}
+            </span>
+            <span style={{ flex: 1, minWidth: 0 }}>
+              <span style={{ display: 'block', fontSize: 'var(--text-base)', fontWeight: '600', color: 'var(--text-secondary)' }}>{item.label}</span>
+              <span style={{ display: 'block', fontSize: 'var(--text-sm)', color: 'var(--text-muted)' }}>Opening soon</span>
+            </span>
+          </div>
+        ) : (
           <a key={item.label} href={item.href} className="hover-raise" style={{
             display: 'flex', alignItems: 'center', gap: '12px',
             padding: '12px 14px', background: 'var(--bg-subtle)',

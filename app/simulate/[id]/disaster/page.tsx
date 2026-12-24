@@ -7,6 +7,7 @@ import { useTheme } from '@/src/context/ThemeContext'
 import { BUILDING_FLOOR_COUNT } from '@/src/config/building-floor-counts'
 import { PageLoading } from '@/components/ui/PageLoading'
 import { ACCENT } from '@/src/config/theme'
+import { isDisasterOpen } from '@/src/config/disasters'
 
 interface Disaster {
   type: 'fire' | 'earthquake'
@@ -197,6 +198,7 @@ export default function DisasterPickerPage() {
         {/* Disaster cards */}
         <div style={{ display: 'flex', flexDirection: 'column', gap: '14px', marginBottom: '8px' }}>
           {DISASTERS.map((d) => {
+            if (!isDisasterOpen(d.type)) return <ComingSoonCard key={d.type} disaster={d} />
             const isHovered = hoveredType === d.type
             const isSelected = selectedDisaster === d.type
             const isInactive = selectedDisaster !== null && !isSelected
@@ -498,6 +500,63 @@ export default function DisasterPickerPage() {
           </div>
         )}
       </div>
+    </div>
+  )
+}
+
+/** Disabled card for a scenario that isn't open yet. */
+function ComingSoonCard({ disaster: d }: { disaster: Disaster }) {
+  return (
+    <div
+      aria-disabled="true"
+      style={{
+        display: 'flex',
+        alignItems: 'center',
+        gap: '20px',
+        padding: '22px 24px',
+        background: 'var(--bg-subtle)',
+        border: '1.5px dashed var(--border-strong)',
+        borderRadius: 'var(--radius-lg)',
+        cursor: 'not-allowed',
+      }}
+    >
+      <div style={{
+        width: '56px',
+        height: '56px',
+        borderRadius: 'var(--radius-lg)',
+        background: 'var(--bg-inset)',
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        flexShrink: 0,
+        filter: 'grayscale(1)',
+        opacity: 0.6,
+      }}>
+        {d.icon}
+      </div>
+      <div style={{ flex: 1, minWidth: 0 }}>
+        <div style={{ fontSize: '16px', fontWeight: 700, color: 'var(--text-secondary)', marginBottom: '4px', letterSpacing: '-0.02em' }}>
+          {d.label}
+        </div>
+        <div style={{ fontSize: '13px', color: 'var(--text-muted)', lineHeight: 1.5 }}>
+          {d.description}
+        </div>
+      </div>
+      <span style={{
+        flexShrink: 0,
+        padding: '4px 10px',
+        borderRadius: '999px',
+        background: 'var(--bg-inset)',
+        border: '1px solid var(--border)',
+        color: 'var(--text-muted)',
+        fontSize: '11px',
+        fontWeight: 700,
+        letterSpacing: '0.06em',
+        textTransform: 'uppercase',
+        whiteSpace: 'nowrap',
+      }}>
+        Opening soon
+      </span>
     </div>
   )
 }

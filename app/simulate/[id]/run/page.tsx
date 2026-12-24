@@ -2,6 +2,7 @@
 
 import { useEffect, useState, useRef, useCallback, useMemo } from 'react'
 import { useParams, useSearchParams, useRouter } from 'next/navigation'
+import { isDisasterOpen } from '@/src/config/disasters'
 import { useRequireAuth } from '@/src/hooks/useRequireAuth'
 import { BUILDING_FLOOR_COUNT } from '@/src/config/building-floor-counts'
 import { makePlaceholderFloor } from '@/src/simulation/floor-config/placeholder'
@@ -1457,6 +1458,12 @@ export default function SimulationRunPage() {
   const initialFloor = Number.isFinite(parsedFloor) ? Math.max(0, parsedFloor) : 0
   const meta     = DISASTER_META[disaster] || DISASTER_META.fire
 
+  // Scenarios marked "Opening soon" can't be run, even from a direct link.
+  const disasterOpen = isDisasterOpen(disaster)
+  useEffect(() => {
+    if (!disasterOpen) router.replace(`/simulate/${encodeURIComponent(regionId)}/disaster`)
+  }, [disasterOpen, regionId, router])
+
   const floors = useMemo(() => getFloorConfigs(regionId), [regionId])
   const isFloorConfigLoading = false
   const floorConfigLoadError: string | null = null
@@ -1939,7 +1946,7 @@ export default function SimulationRunPage() {
     setFloorIdx(idx)
   }
 
-  if (isLoading || isFloorConfigLoading) return (
+  if (isLoading || isFloorConfigLoading || !disasterOpen) return (
     <PageLoading label={isLoading ? 'Loading...' : 'Loading floor configuration...'} />
   )
 

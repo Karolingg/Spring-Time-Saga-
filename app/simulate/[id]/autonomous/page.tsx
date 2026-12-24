@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useParams, useRouter, useSearchParams } from 'next/navigation'
+import { isDisasterOpen } from '@/src/config/disasters'
 import { useRequireAuth } from '@/src/hooks/useRequireAuth'
 import { useToast } from '@/src/context/ToastContext'
 import { didGradeRegress, getBuildingScore } from '@/src/services/building-analytics.service'
@@ -231,6 +232,12 @@ export default function AutonomousScienceBuildingPage() {
   const floorIndex = Number.isFinite(parsedFloor) ? Math.max(0, parsedFloor) : 0
   const disaster = ((search.get('disaster') || 'fire') as DisasterType)
   const meta = DISASTER_META[disaster] ?? DISASTER_META.fire
+
+  // Scenarios marked "Opening soon" can't be run, even from a direct link.
+  const disasterOpen = isDisasterOpen(disaster)
+  useEffect(() => {
+    if (!disasterOpen) router.replace(`/simulate/${encodeURIComponent(regionId)}/disaster`)
+  }, [disasterOpen, regionId, router])
 
   const building = useMemo(() => getBuildingById(regionId), [regionId])
   const floor = useMemo(() => {
@@ -749,7 +756,7 @@ export default function AutonomousScienceBuildingPage() {
     setIsRunLimitPopupOpen(false)
   }, [baseTrace, clearHazards])
 
-  if (isLoading) {
+  if (isLoading || !disasterOpen) {
     return (
       <PageLoading />
     )
